@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PARK YERANG — Visual Designer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;700&family=Noto+Sans+KR:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --black:#0a0a0a;
+  --white:#fafafa;
+  --gray-100:#f5f5f5;
+  --gray-200:#e8e8e8;
+  --gray-500:#888;
+  --gray-700:#444;
+  --accent:#0a0a0a;
+  --font-serif:'Noto Serif KR',serif;
+  --font-sans:'Noto Sans KR','Inter',sans-serif;
+  --font-inter:'Inter',sans-serif;
+  --ease-out-expo:cubic-bezier(0.16,1,0.3,1);
+  --ease-out-quart:cubic-bezier(0.25,1,0.5,1);
+}
+html{scroll-behavior:auto}
+body{
+  background:var(--white);
+  color:var(--black);
+  font-family:var(--font-sans);
+  font-weight:300;
+  cursor:none;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--black);color:var(--white)}
+
+/* CURSOR */
+#cursor{
+  position:fixed;width:16px;height:16px;
+  border:1px solid var(--black);border-radius:50%;
+  pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:width .3s var(--ease-out-expo),height .3s var(--ease-out-expo),background .3s,border-color .3s,opacity .3s;
+  mix-blend-mode:difference;
+}
+#cursor.expanded{width:72px;height:72px;background:rgba(10,10,10,0.08)}
+#cursor.view-mode{width:80px;height:80px;background:var(--black);border-color:var(--black)}
+#cursor-label{
+  position:fixed;z-index:10000;pointer-events:none;
+  font-family:var(--font-inter);font-size:9px;font-weight:500;
+  letter-spacing:.15em;color:var(--white);text-transform:uppercase;
+  transform:translate(-50%,-50%);opacity:0;
+  transition:opacity .25s;
+}
+#cursor.view-mode + #cursor-label{opacity:1}
+
+/* SCROLL PROGRESS */
+#scroll-progress{
+  position:fixed;top:0;left:0;width:0%;height:1px;
+  background:var(--black);z-index:9998;
+  transition:width .05s linear;
+}
+
+/* NOISE GRAIN */
+#noise{
+  position:fixed;inset:0;pointer-events:none;z-index:1;
+  opacity:0.04;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  animation:noise-anim 8s steps(10) infinite;
+}
+@keyframes noise-anim{
+  0%{transform:translate(0,0)}10%{transform:translate(-2%,-3%)}20%{transform:translate(3%,1%)}
+  30%{transform:translate(-1%,4%)}40%{transform:translate(4%,-2%)}50%{transform:translate(-3%,3%)}
+  60%{transform:translate(2%,-4%)}70%{transform:translate(-4%,2%)}80%{transform:translate(3%,-1%)}
+  90%{transform:translate(-2%,4%)}100%{transform:translate(0,0)}
+}
+
+/* LOADER */
+#loader{
+  position:fixed;inset:0;background:var(--black);z-index:9990;
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity .8s var(--ease-out-expo), visibility .8s;
+}
+#loader.hidden{opacity:0;visibility:hidden}
+#loader-name{
+  font-family:var(--font-serif);font-size:clamp(48px,8vw,100px);
+  font-weight:400;color:var(--white);
+  letter-spacing:-.02em;
+  opacity:0;transform:scale(.92) translateY(20px);
+  transition:opacity .9s var(--ease-out-expo),transform .9s var(--ease-out-expo);
+}
+#loader-name.visible{opacity:1;transform:scale(1) translateY(0)}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:28px 48px;
+  transition:background .4s,backdrop-filter .4s,padding .4s;
+}
+nav.scrolled{
+  background:rgba(250,250,250,0.85);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  padding:18px 48px;
+  border-bottom:1px solid var(--gray-200);
+}
+.nav-logo{
+  font-family:var(--font-inter);font-size:11px;font-weight:500;
+  letter-spacing:.2em;text-transform:uppercase;
+  color:var(--black);text-decoration:none;
+  opacity:0;transform:translateY(-10px);
+  transition:opacity .6s .8s,transform .6s .8s;
+}
+.nav-logo.visible{opacity:1;transform:translateY(0)}
+.nav-links{
+  display:flex;gap:40px;list-style:none;
+  opacity:0;transform:translateY(-10px);
+  transition:opacity .6s .9s,transform .6s .9s;
+}
+.nav-links.visible{opacity:1;transform:translateY(0)}
+.nav-links a{
+  font-family:var(--font-inter);font-size:11px;font-weight:400;
+  letter-spacing:.15em;text-transform:uppercase;
+  color:var(--black);text-decoration:none;position:relative;padding-bottom:3px;
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:0;left:0;width:0;height:1px;
+  background:var(--black);transition:width .4s var(--ease-out-expo);
+}
+.nav-links a:hover::after{width:100%}
+
+/* HERO */
+#hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+  padding:120px 48px 80px;
+}
+.hero-name-wrap{
+  position:relative;overflow:hidden;margin-bottom:32px;
+}
+#hero-name{
+  font-family:var(--font-serif);
+  font-size:clamp(72px,12vw,160px);
+  font-weight:400;letter-spacing:-.03em;
+  line-height:1;
+  position:relative;z-index:2;
+  opacity:0;transform:translateY(60px) scale(.96);
+  transition:opacity 1s var(--ease-out-expo),transform 1s var(--ease-out-expo);
+  background:var(--black);
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  cursor:none;
+}
+#hero-name.visible{opacity:1;transform:translateY(0) scale(1)}
+
+/* CLIP MASK IMAGE EFFECT ON NAME */
+.hero-name-clip{
+  position:absolute;inset:0;z-index:3;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity .5s;
+  pointer-events:none;
+  overflow:hidden;
+  border-radius:4px;
+}
+.hero-name-wrap:hover .hero-name-clip{opacity:1}
+.hero-name-clip video,.hero-name-clip .clip-bg{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+}
+.clip-bg{
+  background:linear-gradient(135deg,#e8e4dc 0%,#c8c4bc 25%,#d4d0c8 50%,#bcb8b0 75%,#dcd8d0 100%);
+  animation:clip-scroll 8s linear infinite;
+  background-size:200% 200%;
+}
+@keyframes clip-scroll{
+  0%{background-position:0% 0%}
+  50%{background-position:100% 100%}
+  100%{background-position:0% 0%}
+}
+.hero-name-clip-text{
+  position:relative;z-index:4;
+  font-family:var(--font-serif);
+  font-size:clamp(72px,12vw,160px);
+  font-weight:400;letter-spacing:-.03em;
+  line-height:1;
+  -webkit-text-fill-color:transparent;
+  -webkit-text-stroke:1px rgba(255,255,255,.3);
+  mix-blend-mode:overlay;
+}
+
+.hero-sub{
+  font-family:var(--font-serif);font-size:clamp(15px,2vw,20px);
+  font-weight:300;letter-spacing:.01em;color:var(--black);
+  opacity:0;transform:translateY(20px);
+  transition:opacity .8s 1.3s var(--ease-out-expo),transform .8s 1.3s var(--ease-out-expo);
+  margin-bottom:12px;
+}
+.hero-sub.visible{opacity:1;transform:translateY(0)}
+.hero-tags{
+  font-family:var(--font-inter);font-size:11px;font-weight:400;
+  letter-spacing:.25em;text-transform:uppercase;color:var(--gray-500);
+  opacity:0;transition:opacity .8s 1.5s;
+}
+.hero-tags.visible{opacity:1}
+.scroll-indicator{
+  position:absolute;bottom:48px;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:0;transition:opacity .8s 1.8s;
+}
+.scroll-indicator.visible{opacity:1}
+.scroll-indicator span{
+  font-family:var(--font-inter);font-size:9px;letter-spacing:.3em;
+  text-transform:uppercase;color:var(--gray-500);
+}
+.scroll-arrow{
+  width:1px;height:40px;background:var(--gray-200);position:relative;overflow:hidden;
+}
+.scroll-arrow::after{
+  content:'';position:absolute;top:-40px;left:0;width:1px;height:40px;
+  background:var(--black);animation:scroll-drop 2s ease-in-out infinite;
+}
+@keyframes scroll-drop{0%{top:-40px;opacity:0}30%{opacity:1}70%{opacity:1}100%{top:40px;opacity:0}}
+
+/* SECTIONS COMMON */
+section{padding:140px 48px;position:relative}
+.section-label{
+  font-family:var(--font-inter);font-size:9px;font-weight:500;
+  letter-spacing:.3em;text-transform:uppercase;color:var(--gray-500);
+  margin-bottom:80px;
+}
+
+/* ABOUT */
+#about{
+  display:grid;grid-template-columns:1fr 1fr;gap:80px;
+  align-items:center;
+  padding:160px 48px 140px;
+  border-top:1px solid var(--gray-200);
+}
+.about-left{
+  padding-left:48px;
+}
+.about-left h2{
+  font-family:var(--font-serif);
+  font-size:clamp(28px,3.5vw,46px);
+  font-weight:400;line-height:1.1;letter-spacing:-.02em;
+  color:var(--black);
+}
+.about-line{
+  width:40px;height:1px;background:var(--black);
+  margin-top:48px;
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .8s var(--ease-out-expo);
+}
+.about-line.visible{transform:scaleX(1)}
+.about-right p{
+  font-family:var(--font-sans);font-size:15px;font-weight:300;
+  line-height:1.9;color:var(--gray-700);
+  margin-bottom:20px;
+}
+.about-right p:last-child{margin-bottom:0}
+
+/* SKILLS */
+#skills{
+  border-top:1px solid var(--gray-200);
+  background:var(--gray-100);
+  padding:140px 48px;
+}
+#skills h2{
+  font-family:var(--font-serif);font-size:clamp(28px,3vw,42px);
+  font-weight:400;letter-spacing:-.02em;text-align:center;
+  margin-bottom:80px;
+}
+.skills-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:1px;background:var(--gray-200);
+  border:1px solid var(--gray-200);
+  max-width:1100px;margin:0 auto;
+}
+.skill-card{
+  background:var(--white);padding:40px 32px;
+  display:flex;flex-direction:column;align-items:center;
+  text-align:center;gap:20px;
+  transition:background .3s,transform .4s var(--ease-out-expo);
+  position:relative;overflow:hidden;
+  cursor:none;
+}
+.skill-card::before{
+  content:'';position:absolute;inset:0;
+  background:var(--black);opacity:0;
+  transition:opacity .4s;
+  z-index:0;
+}
+.skill-card:hover::before{opacity:1}
+.skill-card:hover .skill-icon,.skill-card:hover .skill-name,.skill-card:hover .skill-desc,.skill-card:hover .skill-bar-wrap,.skill-card:hover .skill-pct{
+  color:var(--white);
+  filter:invert(0);
+}
+.skill-icon{
+  width:48px;height:48px;display:flex;align-items:center;justify-content:center;
+  position:relative;z-index:1;
+  transition:transform .5s var(--ease-out-expo),filter .3s;
+  font-size:28px;
+  color:var(--black);
+}
+.skill-card:hover .skill-icon{transform:rotate(8deg) scale(1.1)}
+.skill-name{
+  font-family:var(--font-inter);font-size:12px;font-weight:500;
+  letter-spacing:.1em;text-transform:uppercase;
+  position:relative;z-index:1;
+  transition:color .3s;
+}
+.skill-desc{
+  font-family:var(--font-sans);font-size:11px;font-weight:300;
+  color:var(--gray-500);position:relative;z-index:1;
+  transition:color .3s;
+}
+.skill-card:hover .skill-desc{color:rgba(255,255,255,.6)}
+.skill-bar-wrap{
+  width:100%;height:1px;background:var(--gray-200);
+  position:relative;z-index:1;margin-top:8px;
+  transition:background .3s;
+}
+.skill-card:hover .skill-bar-wrap{background:rgba(255,255,255,.2)}
+.skill-bar{
+  height:1px;background:var(--black);width:0%;
+  transition:width 1.2s var(--ease-out-expo),background .3s;
+}
+.skill-card:hover .skill-bar{background:var(--white)}
+.skill-pct{
+  font-family:var(--font-inter);font-size:10px;font-weight:300;
+  letter-spacing:.1em;color:var(--gray-500);
+  position:relative;z-index:1;
+  transition:color .3s;
+}
+.skill-card:hover .skill-pct{color:rgba(255,255,255,.7)}
+
+/* WORKS */
+#works{
+  border-top:1px solid var(--gray-200);
+  padding:140px 48px;
+}
+.works-header{
+  display:flex;align-items:baseline;justify-content:space-between;
+  margin-bottom:100px;
+}
+.works-header h2{
+  font-family:var(--font-serif);font-size:clamp(28px,3vw,42px);
+  font-weight:400;letter-spacing:-.02em;
+}
+.works-count{
+  font-family:var(--font-inter);font-size:11px;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--gray-500);
+}
+.work-item{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:0;align-items:center;
+  border-top:1px solid var(--gray-200);
+  opacity:0;transform:translateY(60px);
+  transition:opacity .8s var(--ease-out-expo),transform .8s var(--ease-out-expo);
+  cursor:none;
+}
+.work-item.visible{opacity:1;transform:translateY(0)}
+.work-item:nth-child(even){direction:rtl}
+.work-item:nth-child(even)>*{direction:ltr}
+.work-item:last-child{border-bottom:1px solid var(--gray-200)}
+.work-img-wrap{
+  position:relative;overflow:hidden;
+  aspect-ratio:4/3;
+}
+.work-img{
+  width:100%;height:100%;object-fit:cover;
+  background:var(--gray-100);
+  filter:grayscale(100%);
+  transform:scale(1);
+  transition:filter .6s var(--ease-out-expo),transform .8s var(--ease-out-expo);
+}
+.work-item:hover .work-img{
+  filter:grayscale(0%);transform:scale(1.04);
+}
+.work-img-placeholder{
+  width:100%;height:100%;
+  background:var(--gray-100);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+  filter:grayscale(100%);
+  transition:filter .6s var(--ease-out-expo),transform .8s var(--ease-out-expo);
+}
+.work-item:hover .work-img-placeholder{filter:grayscale(0%);transform:scale(1.04)}
+.work-img-inner{
+  width:100%;height:100%;
+  transition:transform .8s var(--ease-out-expo);
+}
+.work-img-gradient{
+  position:absolute;inset:0;
+  transition:transform .8s var(--ease-out-expo);
+}
+.work-info{
+  padding:60px 64px;position:relative;
+}
+.work-num{
+  font-family:var(--font-inter);font-size:11px;font-weight:300;
+  letter-spacing:.25em;color:var(--gray-500);margin-bottom:20px;
+}
+.work-title{
+  font-family:var(--font-serif);font-size:clamp(22px,2.5vw,34px);
+  font-weight:400;letter-spacing:-.02em;margin-bottom:12px;
+  line-height:1.2;
+}
+.work-tags{
+  font-family:var(--font-sans);font-size:12px;font-weight:300;
+  color:var(--gray-500);margin-bottom:8px;
+}
+.work-year{
+  font-family:var(--font-inter);font-size:11px;font-weight:300;
+  color:var(--gray-500);letter-spacing:.1em;margin-bottom:40px;
+}
+.work-link{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--font-inter);font-size:11px;font-weight:400;
+  letter-spacing:.15em;text-transform:uppercase;
+  color:var(--black);text-decoration:none;
+  border-bottom:1px solid var(--black);padding-bottom:4px;
+  transition:gap .3s var(--ease-out-expo);
+}
+.work-link:hover{gap:18px}
+.work-bg-num{
+  position:absolute;bottom:-20px;right:-10px;
+  font-family:var(--font-serif);font-size:120px;font-weight:700;
+  color:var(--gray-100);line-height:1;
+  pointer-events:none;z-index:0;letter-spacing:-.04em;
+  transition:color .4s;
+}
+.work-item:hover .work-bg-num{color:var(--gray-200)}
+
+/* WORK PLACEHOLDERS */
+.ph-baskin{background:linear-gradient(135deg,#fce4ec,#f8bbd9,#f48fb1)}
+.ph-record{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)}
+.ph-osulloc{background:linear-gradient(135deg,#e8f5e9,#c8e6c9,#a5d6a7)}
+.ph-choco{background:linear-gradient(135deg,#3e2723,#4e342e,#5d4037)}
+.ph-void{background:linear-gradient(135deg,#0a0a0a,#1a1a1a,#0a0a0a)}
+
+/* MODAL */
+#modal-overlay{
+  position:fixed;inset:0;z-index:800;
+  background:rgba(10,10,10,0);backdrop-filter:blur(0px);
+  -webkit-backdrop-filter:blur(0px);
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;transition:background .4s,backdrop-filter .4s;
+}
+#modal-overlay.active{
+  background:rgba(10,10,10,.6);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);pointer-events:all;
+}
+#modal{
+  background:var(--white);
+  width:min(900px,90vw);max-height:85vh;
+  overflow-y:auto;
+  opacity:0;transform:scale(.94) translateY(20px);
+  transition:opacity .4s var(--ease-out-expo),transform .4s var(--ease-out-expo);
+  position:relative;
+}
+#modal-overlay.active #modal{opacity:1;transform:scale(1) translateY(0)}
+.modal-close{
+  position:absolute;top:24px;right:24px;
+  width:40px;height:40px;
+  border:1px solid var(--gray-200);background:none;
+  display:flex;align-items:center;justify-content:center;
+  cursor:none;z-index:10;
+  transition:background .2s;
+  font-size:18px;
+  color:var(--black);
+}
+.modal-close:hover{background:var(--black);color:var(--white)}
+.modal-img{
+  width:100%;aspect-ratio:16/7;overflow:hidden;
+}
+.modal-img-inner{
+  width:100%;height:100%;
+}
+.modal-body{padding:48px}
+.modal-proj-num{
+  font-family:var(--font-inter);font-size:10px;letter-spacing:.3em;
+  text-transform:uppercase;color:var(--gray-500);margin-bottom:16px;
+}
+.modal-proj-title{
+  font-family:var(--font-serif);font-size:clamp(28px,4vw,48px);
+  font-weight:400;letter-spacing:-.03em;margin-bottom:40px;
+}
+.modal-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:40px;
+}
+.modal-detail-label{
+  font-family:var(--font-inter);font-size:9px;letter-spacing:.3em;
+  text-transform:uppercase;color:var(--gray-500);margin-bottom:12px;
+}
+.modal-detail-value{
+  font-family:var(--font-sans);font-size:14px;font-weight:300;
+  line-height:1.8;color:var(--black);
+}
+.modal-desc{
+  font-family:var(--font-sans);font-size:15px;font-weight:300;
+  line-height:1.9;color:var(--gray-700);margin-top:40px;
+  border-top:1px solid var(--gray-200);padding-top:40px;
+}
+
+/* CONTACT */
+#contact{
+  border-top:1px solid var(--gray-200);
+  padding:160px 48px;
+  text-align:center;
+  overflow:hidden;
+}
+.contact-eyebrow{
+  font-family:var(--font-inter);font-size:9px;letter-spacing:.35em;
+  text-transform:uppercase;color:var(--gray-500);margin-bottom:40px;
+}
+.contact-heading{
+  font-family:var(--font-serif);font-size:clamp(40px,6vw,90px);
+  font-weight:400;letter-spacing:-.03em;line-height:1;
+  margin-bottom:16px;
+  overflow:hidden;
+}
+.contact-heading-en{
+  font-family:var(--font-serif);font-size:clamp(16px,2vw,24px);
+  font-weight:300;letter-spacing:.05em;color:var(--gray-500);
+  margin-bottom:64px;
+}
+.contact-btn{
+  display:inline-block;
+  font-family:var(--font-inter);font-size:11px;font-weight:500;
+  letter-spacing:.2em;text-transform:uppercase;
+  color:var(--white);background:var(--black);
+  padding:18px 48px;text-decoration:none;
+  border:1px solid var(--black);
+  transition:background .3s,color .3s;
+  cursor:none;
+  position:relative;overflow:hidden;
+}
+.contact-btn::before{
+  content:'';position:absolute;inset:0;
+  background:var(--white);transform:scaleX(0);transform-origin:right;
+  transition:transform .4s var(--ease-out-expo);
+}
+.contact-btn:hover::before{transform:scaleX(1);transform-origin:left}
+.contact-btn span{position:relative;z-index:1;transition:color .4s}
+.contact-btn:hover span{color:var(--black)}
+.contact-email{
+  display:block;margin-top:32px;
+  font-family:var(--font-inter);font-size:13px;font-weight:300;
+  letter-spacing:.05em;color:var(--gray-500);
+  text-decoration:none;
+}
+.contact-email:hover{color:var(--black)}
+
+/* MAGNETIC WRAPPER */
+.magnetic{display:inline-block}
+
+/* FOOTER */
+footer{
+  border-top:1px solid var(--gray-200);
+  padding:40px 48px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.footer-left{
+  font-family:var(--font-sans);
+}
+.footer-name{
+  font-size:13px;font-weight:500;letter-spacing:.05em;color:var(--black);
+}
+.footer-role{
+  font-size:11px;font-weight:300;color:var(--gray-500);
+  letter-spacing:.05em;margin-top:4px;
+}
+.footer-copy{
+  font-family:var(--font-inter);font-size:11px;
+  font-weight:300;letter-spacing:.1em;color:var(--gray-500);
+}
+
+/* REVEAL ANIMATION */
+.reveal{
+  opacity:0;transform:translateY(40px);
+  transition:opacity .9s var(--ease-out-expo),transform .9s var(--ease-out-expo);
+}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-delay-1{transition-delay:.1s}
+.reveal-delay-2{transition-delay:.2s}
+.reveal-delay-3{transition-delay:.3s}
+
+/* SPLIT TEXT */
+.split-char{
+  display:inline-block;overflow:hidden;
+}
+.split-char-inner{
+  display:inline-block;
+  transform:translateY(100%);
+  transition:transform .7s var(--ease-out-expo);
+}
+.split-char-inner.visible{transform:translateY(0)}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  nav{padding:20px 24px}
+  nav.scrolled{padding:14px 24px}
+  .nav-links{gap:24px}
+  #hero{padding:100px 24px 60px}
+  section{padding:100px 24px}
+  #about{grid-template-columns:1fr;gap:48px;padding:100px 24px}
+  .about-left{padding-left:0}
+  .work-item{grid-template-columns:1fr}
+  .work-item:nth-child(even){direction:ltr}
+  .work-info{padding:40px 24px}
+  .works-header{flex-direction:column;gap:12px}
+  #contact{padding:100px 24px}
+  .contact-heading{font-size:clamp(36px,8vw,60px)}
+  footer{padding:32px 24px}
+  .modal-grid{grid-template-columns:1fr}
+  .modal-body{padding:32px 24px}
+  #skills{padding:100px 24px}
+  #works{padding:100px 24px}
+  .work-bg-num{font-size:70px}
+}
+@media(max-width:480px){
+  .nav-links{display:none}
+  #hero-name{font-size:60px}
+  .work-item{border-top:1px solid var(--gray-200)}
+  footer{flex-direction:column;gap:16px;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div id="loader-name">Portfolio</div>
+</div>
+
+<!-- NOISE -->
+<div id="noise"></div>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-label">View</div>
+
+<!-- SCROLL PROGRESS -->
+<div id="scroll-progress"></div>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#hero" class="nav-logo">Park Yerang</a>
+  <ul class="nav-links">
+    <li><a href="#hero">Home</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#works">Works</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-name-wrap">
+    <h1 id="hero-name">박예랑</h1>
+    <div class="hero-name-clip" aria-hidden="true">
+      <div class="clip-bg"></div>
+      <div class="hero-name-clip-text">박예랑</div>
+    </div>
+  </div>
+  <p class="hero-sub">시각디자인을 통해 가치를 만듭니다.</p>
+  <p class="hero-tags">브랜딩 &nbsp;·&nbsp; 패키지 &nbsp;·&nbsp; 웹디자인</p>
+  <div class="scroll-indicator">
+    <span>Scroll</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-left">
+    <h2>
+      <span class="split-line" data-text="브랜드와 사용자를">브랜드와 사용자를</span><br>
+      <span class="split-line" data-text="연결하는 디자인을">연결하는 디자인을</span><br>
+      <span class="split-line" data-text="만듭니다.">만듭니다.</span>
+    </h2>
+    <div class="about-line"></div>
+  </div>
+  <div class="about-right">
+    <p class="reveal">안녕하세요, 박예랑입니다.</p>
+    <p class="reveal reveal-delay-1">브랜딩, 패키지, 일러스트레이션을 중심으로 다양한 프로젝트를 진행해왔습니다.</p>
+    <p class="reveal reveal-delay-2">사용자의 감성과 브랜드의 가치를 연결하는 시각적인 경험을 만드는 것을 목표로 합니다.</p>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <p class="section-label" style="text-align:center">Tools &amp; Skills</p>
+  <h2 class="reveal">사용 가능한 도구</h2>
+  <div class="skills-grid">
+    <div class="skill-card" data-pct="90">
+      <div class="skill-icon">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="4" y="4" width="24" height="24" rx="2"/>
+          <path d="M10 18l4-8 3 6 2-3 3 5"/>
+          <circle cx="22" cy="10" r="2" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <span class="skill-name">Clip Studio</span>
+      <span class="skill-desc">일러스트 · 드로잉</span>
+      <div class="skill-bar-wrap"><div class="skill-bar"></div></div>
+      <span class="skill-pct">90%</span>
+    </div>
+    <div class="skill-card" data-pct="50">
+      <div class="skill-icon">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="4" y="4" width="24" height="24" rx="2"/>
+          <text x="8" y="23" font-size="14" font-weight="700" fill="currentColor" stroke="none" font-family="serif">Ps</text>
+        </svg>
+      </div>
+      <span class="skill-name">Photoshop</span>
+      <span class="skill-desc">이미지 편집 · 합성</span>
+      <div class="skill-bar-wrap"><div class="skill-bar"></div></div>
+      <span class="skill-pct">50%</span>
+    </div>
+    <div class="skill-card" data-pct="60">
+      <div class="skill-icon">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="4" y="4" width="24" height="24" rx="2"/>
+          <text x="8" y="23" font-size="14" font-weight="700" fill="currentColor" stroke="none" font-family="serif">Ai</text>
+        </svg>
+      </div>
+      <span class="skill-name">Illustrator</span>
+      <span class="skill-desc">그래픽 · 로고 · 아이콘</span>
+      <div class="skill-bar-wrap"><div class="skill-bar"></div></div>
+      <span class="skill-pct">60%</span>
+    </div>
+    <div class="skill-card" data-pct="60">
+      <div class="skill-icon">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2">
+          <path d="M8 8l8 8-8 8M16 24h8"/>
+        </svg>
+      </div>
+      <span class="skill-name">VS Code</span>
+      <span class="skill-desc">코딩 · 퍼블리싱</span>
+      <div class="skill-bar-wrap"><div class="skill-bar"></div></div>
+      <span class="skill-pct">60%</span>
+    </div>
+  </div>
+</section>
+
+<!-- WORKS -->
+<section id="works">
+  <div class="works-header">
+    <h2 class="reveal">작업 소개</h2>
+    <span class="works-count reveal">05 Projects</span>
+  </div>
+
+  <div class="work-item" data-project="0">
+    <div class="work-img-wrap">
+      <div class="work-img-placeholder ph-baskin">
+        <div class="work-img-inner" style="display:flex;align-items:center;justify-content:center;">
+          <span style="font-family:var(--font-serif);font-size:36px;color:rgba(255,255,255,.4);letter-spacing:-.02em">BR</span>
+        </div>
+      </div>
+      <img src="images/work1.jpg" alt="Baskin Robbins 리브랜딩" class="work-img" style="position:absolute;inset:0;z-index:2" onerror="this.style.display='none'">
+    </div>
+    <div class="work-info">
+      <p class="work-num">01</p>
+      <h3 class="work-title">Baskin Robbins<br>리브랜딩</h3>
+      <p class="work-tags">브랜드 아이덴티티</p>
+      <p class="work-year">2026</p>
+      <a href="#" class="work-link" onclick="openModal(0);return false;">자세히 보기 <span>→</span></a>
+      <div class="work-bg-num">01</div>
+    </div>
+  </div>
+
+  <div class="work-item" data-project="1">
+    <div class="work-img-wrap">
+      <div class="work-img-placeholder ph-record">
+        <div class="work-img-inner" style="display:flex;align-items:center;justify-content:center;">
+          <span style="font-family:var(--font-serif);font-size:36px;color:rgba(255,255,255,.3);letter-spacing:-.02em">SRF</span>
+        </div>
+      </div>
+      <img src="images/work2.jpg" alt="서울 레코드 페어" class="work-img" style="position:absolute;inset:0;z-index:2" onerror="this.style.display='none'">
+    </div>
+    <div class="work-info">
+      <p class="work-num">02</p>
+      <h3 class="work-title">서울 레코드 페어</h3>
+      <p class="work-tags">편집 디자인 · 포스터</p>
+      <p class="work-year">2026</p>
+      <a href="#" class="work-link" onclick="openModal(1);return false;">자세히 보기 <span>→</span></a>
+      <div class="work-bg-num">02</div>
+    </div>
+  </div>
+
+  <div class="work-item" data-project="2">
+    <div class="work-img-wrap">
+      <div class="work-img-placeholder ph-osulloc">
+        <div class="work-img-inner" style="display:flex;align-items:center;justify-content:center;">
+          <span style="font-family:var(--font-serif);font-size:36px;color:rgba(255,255,255,.5);letter-spacing:-.02em">O'S</span>
+        </div>
+      </div>
+      <img src="images/work3.jpg" alt="오설록 브랜딩" class="work-img" style="position:absolute;inset:0;z-index:2" onerror="this.style.display='none'">
+    </div>
+    <div class="work-info">
+      <p class="work-num">03</p>
+      <h3 class="work-title">이디야 웹사이트</h3>
+      <p class="work-tags">UI 디자인</p>
+      <p class="work-year">2026</p>
+      <a href="#" class="work-link" onclick="openModal(2);return false;">자세히 보기 <span>→</span></a>
+      <div class="work-bg-num">03</div>
+    </div>
+  </div>
+
+  <div class="work-item" data-project="3">
+    <div class="work-img-wrap">
+      <div class="work-img-placeholder ph-choco">
+        <div class="work-img-inner" style="display:flex;align-items:center;justify-content:center;">
+          <span style="font-family:var(--font-serif);font-size:36px;color:rgba(255,255,255,.3);letter-spacing:-.02em">♦</span>
+        </div>
+      </div>
+      <img src="images/work4.jpg" alt="초콜릿 패키지 디자인" class="work-img" style="position:absolute;inset:0;z-index:2" onerror="this.style.display='none'">
+    </div>
+    <div class="work-info">
+      <p class="work-num">04</p>
+      <h3 class="work-title">커피 패키지<br>디자인</h3>
+      <p class="work-tags">패키지 디자인 · 일러스트레이션</p>
+      <p class="work-year">2026</p>
+      <a href="#" class="work-link" onclick="openModal(3);return false;">자세히 보기 <span>→</span></a>
+      <div class="work-bg-num">04</div>
+    </div>
+  </div>
+
+  <div class="work-item" data-project="4">
+    <div class="work-img-wrap">
+      <div class="work-img-placeholder ph-void">
+        <div class="work-img-inner" style="display:flex;align-items:center;justify-content:center;">
+          <span style="font-family:var(--font-serif);font-size:36px;color:rgba(255,255,255,.2);letter-spacing:-.02em">VOID</span>
+        </div>
+      </div>
+      <img src="images/work5.jpg" alt="VOID-24" class="work-img" style="position:absolute;inset:0;z-index:2" onerror="this.style.display='none'">
+    </div>
+    <div class="work-info">
+      <p class="work-num">05</p>
+      <h3 class="work-title">VOID-24</h3>
+      <p class="work-tags">캐릭터 디자인</p>
+      <p class="work-year">2026</p>
+      <a href="#" class="work-link" onclick="openModal(4);return false;">자세히 보기 <span>→</span></a>
+      <div class="work-bg-num">05</div>
+    </div>
+  </div>
+</section>
+
+<!-- MODAL -->
+<div id="modal-overlay" role="dialog" aria-modal="true" aria-label="프로젝트 상세">
+  <div id="modal">
+    <button class="modal-close" onclick="closeModal()" aria-label="닫기">✕</button>
+    <div class="modal-img">
+      <div class="modal-img-inner" id="modal-img-inner"></div>
+    </div>
+    <div class="modal-body">
+      <p class="modal-proj-num" id="modal-num"></p>
+      <h2 class="modal-proj-title" id="modal-title"></h2>
+      <div class="modal-grid">
+        <div>
+          <p class="modal-detail-label">담당 역할</p>
+          <p class="modal-detail-value" id="modal-role"></p>
+        </div>
+        <div>
+          <p class="modal-detail-label">사용 툴</p>
+          <p class="modal-detail-value" id="modal-tools"></p>
+        </div>
+        <div>
+          <p class="modal-detail-label">작업 기간</p>
+          <p class="modal-detail-value" id="modal-period"></p>
+        </div>
+        <div>
+          <p class="modal-detail-label">성과</p>
+          <p class="modal-detail-value" id="modal-result"></p>
+        </div>
+      </div>
+      <p class="modal-desc" id="modal-desc"></p>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <p class="contact-eyebrow reveal">Contact</p>
+  <h2 class="contact-heading reveal">함께 만들어가요</h2>
+  <p class="contact-heading-en reveal reveal-delay-1">Let's Work Together</p>
+  <div class="magnetic reveal reveal-delay-2">
+    <a href="mailto:gwajeyong303@gmail.com" class="contact-btn">
+      <span>이메일 보내기</span>
+    </a>
+  </div>
+  <a href="mailto:gwajeyong303@gmail.com" class="contact-email reveal reveal-delay-3">gwajeyong303@gmail.com</a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-left">
+    <p class="footer-name">박예랑</p>
+    <p class="footer-role">Visual Designer</p>
+  </div>
+  <p class="footer-copy">© 2026 PARK YERANG. All rights reserved.</p>
+</footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>
